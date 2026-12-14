@@ -1,0 +1,12 @@
+SAMPLE TRANSCRIPT (written by AI). Replace with your own recorded role-play.
+Project: Online craft marketplace (a separate client). Date: 2026-12-03.
+
+[00:00] Consultant: Tell me about the checkout.
+[00:20] Client: Too many steps. I want it on one page.
+[01:05] Client: Sellers must get an email and an SMS for every new order.
+[01:45] Client: We want to add Razorpay. I don't know if your product supports it.
+[02:30] Consultant: Do you have a Razorpay account?
+[02:36] Client: Not yet. We can apply this week.
+[03:10] Client: Refunds should be done by our team from the admin panel, not automatically.
+[03:50] Client: It would be nice to have discount coupons, but only if it is cheap.
+[04:25] Client: We need this before the February sale.

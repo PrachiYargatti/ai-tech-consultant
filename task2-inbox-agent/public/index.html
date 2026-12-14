@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inbox Agent</title>
+<style>
+body{font:15px system-ui,sans-serif;margin:0;display:grid;grid-template-columns:320px 1fr;height:100vh}
+aside{border-right:1px solid #ddd;overflow:auto;padding:8px} main{overflow:auto;padding:20px}
+.row{padding:8px;border-bottom:1px solid #eee;cursor:pointer} .row small{color:#666;display:block}
+textarea,input{width:100%;box-sizing:border-box;font:inherit;padding:8px;margin:4px 0}
+button{padding:7px 12px;margin:4px 4px 4px 0;cursor:pointer}
+.box{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;white-space:pre-wrap}
+.warn{background:#fff3cd}
+</style></head><body>
+<aside><button id="new">+ New email</button><button id="learn">Rules</button><div id="list"></div></aside>
+<main id="main">Choose an email.</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
+const button = (label, fn) => { const b = el("button", label); b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { alert(e.message); } b.disabled = false; }; return b; };
+let state, selected;
+async function api(path, body) {
+  const r = await fetch("/api/" + path, body ? {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)} : {});
+  const data = await r.json(); if (!r.ok) throw new Error(data.error); return data;
+}
+async function refresh() {
+  state = await api("state");
+  const today = new Date().toISOString().slice(0, 10);
+  $("list").replaceChildren(...Object.values(state.tickets).reverse().map(t => {
+    const row = el("div", t.email.subject, "row");
+    const due = t.followUpDue && t.followUpDue <= today ? " · FOLLOW UP DUE" : "";
+    row.append(el("small", t.status + (t.classification ? " · " + t.classification.category : "") + due));
+    row.onclick = () => { selected = t.email.id; show(); };
+    return row;
+  }));
+  if (selected) show();
+}
+function show() {
+  const t = state.tickets[selected], id = t.email.id, c = t.classification;
+  const view = [el("h2", t.email.subject), el("div", t.email.from + "\n\n" + t.email.body, "box")];
+  const act = async (action, body) => { await api(`emails/${id}/${action}`, body || {}); await refresh(); };
+  if (t.status === "new" || t.status === "pending") view.push(button(t.draft ? "Draft again" : "Draft a reply", () => act("process")));
+  if (c) {
+    const s = state.kinds[c.category + "/" + c.topic] || {streak: 0};
+    view.push(el("p", `${c.category} / ${c.topic} · urgency ${c.urgency} · risk ${c.risk} · unchanged in a row: ${s.streak}/20`));
+    view.push(el("div", "Evidence (" + t.evidence.status + "):\n" + (t.evidence.answer || "none") + "\n" + t.evidence.sources.map(x => x.url).join("\n"), "box"));
+  }
+  if (t.warnings.length) view.push(el("div", "Check before sending: " + t.warnings.join("; "), "box warn"));
+  if (t.status === "pending") {
+    const reply = el("textarea"); reply.rows = 10; reply.value = t.draft.reply;
+    const reason = el("input"); reason.placeholder = "Why did you change or reject it?";
+    view.push(reply, reason, el("p", "Next action: " + t.draft.nextAction),
+      button("Send (simulated)", () => act("send", {reply: reply.value, reason: reason.value})),
+      button("Reject", () => act("reject", {reason: reason.value})),
+      button("Needs expert", () => act("reject", {reason: reason.value, needsExpert: true})));
+  } else if (t.finalReply) view.push(el("div", "Sent reply:\n" + t.finalReply, "box"));
+  if (t.status === "auto_sent") view.push(button("This reply was wrong", () => act("revoke", {reason: "Flagged by reviewer"})));
+  view.push(el("small", t.history.map(h => h.at.slice(0, 19) + " " + h.action).join(" | ")));
+  $("main").replaceChildren(...view);
+}
+$("new").onclick = () => {
+  const from = el("input"), subject = el("input"), body = el("textarea");
+  from.placeholder = "From"; subject.placeholder = "Subject"; body.rows = 8; body.placeholder = "Message";
+  $("main").replaceChildren(el("h2", "New email"), from, subject, body, button("Add", async () => {
+    const t = await api("emails", {from: from.value, subject: subject.value, body: body.value});
+    selected = t.email.id; await refresh();
+  }));
+};
+function showRules() {
+  selected = null;
+  $("main").replaceChildren(el("h2", "Writing rules"), ...state.prompts.map(p => {
+    const box = el("div", `v${p.version}${p.version === state.activePrompt ? " (active)" : ""} · ${p.note}\n- ${p.rules.join("\n- ")}`, "box");
+    box.append(el("br"), button("Use v" + p.version, async () => { await api("rules/activate", {version: p.version}); await refresh(); showRules(); }));
+    return box;
+  }), button("Propose new rules from my edits", async () => { await api("rules/propose", {}); await refresh(); showRules(); }));
+}
+$("learn").onclick = showRules;
+refresh();
+</script></body></html>

@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+**/data/*
+!task2-inbox-agent/data/
+task2-inbox-agent/data/*
+!task2-inbox-agent/data/emails.json
+**/evals/results.csv
+**/evals/usage.jsonl

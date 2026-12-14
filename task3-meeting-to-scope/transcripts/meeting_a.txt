@@ -1,0 +1,17 @@
+SAMPLE TRANSCRIPT (written by AI). Replace with your own recorded role-play.
+Project: Local tradesmen directory. Date: 2026-12-01.
+
+[00:00] Consultant: Thanks for joining. What is bothering you most about the site?
+[00:25] Client: Honestly, the search. People can't find the right plumber. Make the search better.
+[00:50] Consultant: Better how? Faster, or more accurate?
+[01:05] Client: More accurate. They should be able to filter by area and by whether the business is verified.
+[01:40] Consultant: Anything else on search?
+[01:52] Client: Maybe add some AI. I am not sure what that means, but everyone is doing it.
+[02:30] Client: Also the site looks bad on phones. The menu covers half the screen. That has to be fixed.
+[03:10] Consultant: Any other changes?
+[03:18] Client: I want a new paid membership plan for premium businesses, billed monthly.
+[03:55] Client: And when someone sends an enquiry, the business should get a WhatsApp message.
+[04:30] Consultant: What is your deadline and budget?
+[04:41] Client: We want it live by 31 January. Budget is around one lakh rupees.
+[05:20] Consultant: Who provides the content and the payment account?
+[05:28] Client: We will. Our payment provider is already set up.

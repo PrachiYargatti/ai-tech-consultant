@@ -1,0 +1,10 @@
+anthropic==2.20.0
+beautifulsoup4==4.15.0
+fastapi==0.168.0
+fastembed==0.9.1
+httpx==0.29.0
+numpy==2.5.3
+pydantic==2.13.5
+pytest==9.1.1
+streamlit==1.68.0
+uvicorn==0.54.0

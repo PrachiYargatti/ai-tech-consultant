@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knowledge Brain</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px}
+textarea,input{width:100%;box-sizing:border-box;padding:8px;font:inherit}
+button{padding:8px 16px;margin-top:6px;cursor:pointer}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:12px 0;white-space:pre-wrap}
+.warn{background:#fff6e0;border-color:#e0b04a} img{max-width:100%;border:1px solid #ddd}
+</style></head><body>
+<h1>Knowledge Brain</h1>
+<input id="key" placeholder="API key (leave empty if none)" type="password">
+<p><textarea id="q" rows="3" placeholder="Ask about the product..."></textarea>
+<button id="ask">Ask</button></p>
+<div id="out"></div>
+<h2>Questions waiting for an expert</h2>
+<p>Answer one here and it becomes part of the memory.</p>
+<div id="tasks"></div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
+const safe = u => /^https?:\/\//.test(u);
+async function call(url, body) {
+  const headers = {"content-type": "application/json", "x-api-key": $("key").value};
+  const r = await fetch(url, body ? {method: "POST", headers, body: JSON.stringify(body)} : {headers});
+  if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+  return r.json();
+}
+$("ask").onclick = async () => {
+  $("out").replaceChildren(el("p", "Thinking..."));
+  try {
+    const a = await call("/query", {question: $("q").value});
+    const card = el("div", a.answer, a.status === "answered" ? "card" : "card warn");
+    for (const s of a.sources) {
+      const p = el("div");
+      if (safe(s.url)) { const link = el("a", "Source: " + s.title); link.href = s.url; link.target = "_blank"; p.append(link); }
+      else p.textContent = "Source: " + s.title;
+      if (s.image_url && safe(s.image_url)) { const img = el("img"); img.src = s.image_url; p.append(img); }
+      card.append(p);
+    }
+    if (a.escalation_id) card.append(el("div", "Sent to an expert (task #" + a.escalation_id + ")."));
+    $("out").replaceChildren(card); load();
+  } catch (e) { $("out").replaceChildren(el("div", "Error: " + e.message, "card warn")); }
+};
+async function load() {
+  try {
+    const tasks = await call("/escalations");
+    $("tasks").replaceChildren(...tasks.map(t => {
+      const card = el("div", "#" + t.id + " " + t.question + "\n" + t.reason, "card");
+      const box = el("textarea"); const save = el("button", "Save expert answer");
+      save.onclick = async () => { await call(`/escalations/${t.id}/resolve`, {answer: box.value}); load(); };
+      card.append(box, save); return card;
+    }));
+  } catch (e) { $("tasks").textContent = e.message; }
+}
+load();
+</script></body></html>
